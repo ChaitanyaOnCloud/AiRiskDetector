@@ -6,7 +6,11 @@ import os
 
 # Database Path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'risk_history.db')}"
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+if not os.path.exists(DATA_DIR):
+    os.makedirs(DATA_DIR)
+
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{os.path.join(DATA_DIR, 'risk_history.db')}"
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -36,6 +40,19 @@ class LogAnalysisRecord(Base):
     suggested_fix = Column(String)
     commands = Column(JSON) # List of strings
     prevention_tips = Column(JSON) # List of strings
+
+class HealingHistoryRecord(Base):
+    __tablename__ = "healing_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    job_id = Column(String)
+    source = Column(String) # e.g. Jenkins, GitHub Actions
+    category = Column(String)
+    root_cause = Column(String)
+    execution_status = Column(String) # Fix Applied & Pushed, Universal Bypass, etc.
+    retry_status = Column(String)
+    confidence = Column(Float)
 
 # Create tables
 def init_db():
